@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSE & Alltagsmythen Quiz</title>
+    <style>
+        :root {
+            /* Helles Farbschema */
+            --bg-color: #f8fafc;
+            --container-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --correct-bg: #d1fae5;
+            --correct-border: #10b981;
+            --correct-text: #065f46;
+            --wrong-bg: #fee2e2;
+            --wrong-border: #ef4444;
+            --wrong-text: #991b1b;
+            --border-radius: 12px;
+            --btn-bg: #f1f5f9;
+            --btn-hover: #e2e8f0;
+            --border-color: #cbd5e1;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .quiz-container {
+            background-color: var(--container-bg);
+            width: 100%;
+            max-width: 650px;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--border-color);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--btn-bg);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            margin: 0;
+            color: var(--text-main);
+        }
+
+        #progress {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        #question {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+        }
+
+        .option-btn {
+            background-color: var(--btn-bg);
+            color: var(--text-main);
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: left;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: var(--btn-hover);
+            transform: translateX(4px);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-bg);
+            border-color: var(--wrong-border);
+            color: var(--wrong-text);
+        }
+
+        #explanation-container {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: #eff6ff;
+            border-left: 4px solid var(--accent);
+            border-radius: 4px;
+            display: none;
+            line-height: 1.6;
+            color: #1e3a8a;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.2s ease, opacity 0.2s;
+        }
+
+        #prev-btn {
+            background-color: var(--btn-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        #prev-btn:hover:not(:disabled) {
+            background-color: var(--border-color);
+        }
+
+        #prev-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #next-btn, #restart-btn {
+            background-color: var(--accent);
+            color: white;
+            border: 1px solid transparent;
+        }
+
+        #next-btn:hover, #restart-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* Direkte Fragennavigation (Sprung-Buttons) */
+        .question-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .nav-dot {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background-color: var(--btn-bg);
+            color: var(--text-muted);
+            border: 2px solid transparent;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.2s;
+        }
+
+        .nav-dot:hover {
+            background-color: var(--btn-hover);
+        }
+
+        .nav-dot.active {
+            border-color: var(--accent);
+            color: var(--text-main);
+        }
+
+        .nav-dot.correct {
+            background-color: var(--correct-bg);
+            color: var(--correct-text);
+            border-color: var(--correct-border);
+        }
+
+        .nav-dot.wrong {
+            background-color: var(--wrong-bg);
+            color: var(--wrong-text);
+            border-color: var(--wrong-border);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #result-screen {
+            text-align: center;
+        }
+
+        .score-display {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <div id="quiz-screen">
+            <div class="header">
+                <h1>HSE & Alltagsmythen</h1>
+                <span id="progress">Frage 1 von 10</span>
+            </div>
+            
+            <div id="question">Lade Frage...</div>
+            
+            <div class="options" id="options-container">
+                <!-- Optionen werden hier generiert -->
+            </div>
+
+            <div id="explanation-container">
+                <strong>Die Fakten: </strong><span id="explanation-text"></span>
+            </div>
+
+            <div class="nav-buttons">
+                <button id="prev-btn" class="nav-btn">Zurück</button>
+                <button id="next-btn" class="nav-btn">Nächste Frage</button>
+            </div>
+
+            <div class="question-nav" id="question-nav">
+                <!-- Sprung-Buttons (Dots) werden hier generiert -->
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden">
+            <h2>Quiz beendet!</h2>
+            <div class="score-display">
+                <span id="final-score">0</span> / 10
+            </div>
+            <p id="result-message"></p>
+            <button id="restart-btn" style="margin-top: 1.5rem; padding: 1rem; font-size: 1rem; font-weight: 600; border-radius: 8px; width: 100%;">Quiz neu starten</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "Was kostet weltweit statistisch gesehen die meisten Menschen das Leben?",
+                options: [
+                    "Unprovozierte Hai-Angriffe",
+                    "Der Versuch, ein spektakuläres Selfie zu machen",
+                    "Umkippende Getränke- und Snackautomaten"
+                ],
+                correct: 1,
+                explanation: "Weltweit sterben durch Selfie-Unfälle (Abstürze, Ertrinken, Züge) im Durchschnitt über 25 Menschen pro Jahr – Tendenz steigend. Haie töten im weltweiten Durchschnitt etwa 5 bis 10 Menschen jährlich. Automaten fordern historisch etwa 2 bis 4 Opfer pro Jahr."
+            },
+            {
+                question: "Wo tummeln sich potenziell die meisten Bakterien pro Quadratzentimeter?",
+                options: [
+                    "Auf einer durchschnittlichen öffentlichen Klobrille",
+                    "Auf einem Smartphone-Display",
+                    "An der Haltestange in einem städtischen Bus"
+                ],
+                correct: 1,
+                explanation: "Eine Handyscheibe beherbergt oft bis zu zehnmal mehr Bakterien als ein Toilettensitz. Klobrillen und Haltestangen sind meist trockene, glatte Flächen, die gereinigt werden. Das Smartphone wird fast nie desinfiziert und durch den Akku regelmäßig angewärmt."
+            },
+            {
+                question: "Wodurch nimmst du die höchste ionisierende (radioaktive) Strahlendosis auf?",
+                options: [
+                    "Ein Jahr lang im Umkreis von 80 km neben einem intakten Atomkraftwerk leben",
+                    "Eine einzige durchschnittliche Banane essen",
+                    "Das Smartphone ein Jahr lang direkt neben dem Kopfkissen laden"
+                ],
+                correct: 1,
+                explanation: "Handys senden keine ionisierende Radioaktivität. Ein intaktes Kernkraftwerk erhöht die Strahlung um weniger als 0,1 Mikrosievert pro Jahr. Bananen enthalten das radioaktive Isotop Kalium-40. Der Verzehr einer Banane liefert eine messbare Dosis von etwa 0,1 Mikrosievert."
+            },
+            {
+                question: "Welches dieser Fortbewegungsmittel birgt im Alltag das höchste Risiko für schwere Verletzungen?",
+                options: [
+                    "Eine Fahrt mit dem Aufzug in den 10. Stock",
+                    "Die Nutzung einer Rolltreppe im Einkaufszentrum",
+                    "Das Treppensteigen"
+                ],
+                correct: 2,
+                explanation: "Aufzüge gehören dank redundanter Stahlseile und automatischer Bremsen zu den sichersten Systemen der Welt. Der einfache Treppensturz hingegen gehört zu den absolut häufigsten Unfallursachen überhaupt und führt jährlich zu tausenden Schwerverletzten."
+            },
+            {
+                question: "In welchem Zustand kann der Körper Beta-Carotin aus einer Karotte am besten aufnehmen?",
+                options: [
+                    "Ungeschält und im Ganzen roh geknabbert",
+                    "Roh im Mixer zu einem feinen Smoothie püriert",
+                    "Weich gekocht und mit etwas Öl serviert"
+                ],
+                correct: 2,
+                explanation: "Hitze zerstört nicht alle Nährstoffe. Bei Beta-Carotin brechen durch das Erhitzen die harten Zellstrukturen auf. Da Vitamin A fettlöslich ist, sorgt die Zugabe von Öl dafür, dass der Körper den Nährstoff im Darm optimal absorbieren kann."
+            },
+            {
+                question: "Welches Material ist nach längerer Nutzung als Schneidebrett statistisch am unhygienischsten?",
+                options: [
+                    "Ein massives Schneidebrett aus Hartholz (z. B. Eiche)",
+                    "Ein handelsübliches Schneidebrett aus Kunststoff",
+                    "Ein Schneidebrett aus gepresstem Bambus"
+                ],
+                correct: 1,
+                explanation: "In Kunststoff entstehen durch Messer tiefe, kapillare Mikrokratzer, in denen Bakterien selbst den Spülgang überleben. Holz entzieht den Bakterien durch Kapillarwirkung die Feuchtigkeit und enthält von Natur aus antibakterielle Gerbsäuren."
+            },
+            {
+                question: "Wo ist die Konzentration von potenziell gesundheitsschädlichen Luftschadstoffen im Durchschnitt am höchsten?",
+                options: [
+                    "An einer viel befahrenen Straßenkreuzung in der Innenstadt",
+                    "Im Innenraum einer durchschnittlichen Wohnung",
+                    "In der direkten Umgebung eines modernen Industriegebiets"
+                ],
+                correct: 1,
+                explanation: "In Innenräumen ist die Schadstoffkonzentration oft zwei- bis fünfmal höher als im Freien. Ursachen sind Ausdünstungen aus Möbeln (VOCs), Chemikalien aus Reinigungsmitteln und Feinstaub durch Kochen, die in isolierten Häusern akkumulieren."
+            },
+            {
+                question: "Welches dieser Getränke führt am stärksten dazu, dass der Körper netto Flüssigkeit verliert?",
+                options: [
+                    "Eine große Tasse starker schwarzer Kaffee",
+                    "Ein halber Liter kühles Bier",
+                    "Eine Kanne schwarzer Tee"
+                ],
+                correct: 1,
+                explanation: "Kaffee entzieht dem Körper kein Wasser. Alkohol hingegen blockiert das Antidiuretische Hormon (ADH). Fehlt dieses Hormon, scheiden die Nieren mehr Wasser aus, als durch das Getränk aufgenommen wurde."
+            },
+            {
+                question: "Welches dieser Tiere ist weltweit für die meisten tödlichen Infektionen/Angriffe verantwortlich?",
+                options: [
+                    "Der afrikanische Löwe",
+                    "Das Leistenkrokodil",
+                    "Die Süßwasserschnecke"
+                ],
+                correct: 2,
+                explanation: "Große Raubtiere fordern weltweit jährlich wenige Hundert bis Tausend Opfer. Die Süßwasserschnecke fungiert als Wirt für parasitäre Saugwürmer, die Bilharziose verursachen. Daran sterben laut WHO jährlich bis zu 200.000 Menschen."
+            },
+            {
+                question: "Was ist die effektivste Methode, um das Risiko einer Erkältung zu senken?",
+                options: [
+                    "Die tägliche Einnahme von hochdosiertem Vitamin C im Winter",
+                    "Das konsequente Tragen von dicker Mütze und Schal bei Minustemperaturen",
+                    "Das regelmäßige Händewaschen mit herkömmlicher Seife"
+                ],
+                correct: 2,
+                explanation: "Kälte allein macht nicht krank, und Vitamin C verhindert keine Erkältungen. Viren werden meist durch Schmierinfektionen übertragen. Seife bricht die schützende Fettschicht der Viren physikalisch auf und inaktiviert sie."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let userAnswers = new Array(quizData.length).fill(null); 
+
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options-container');
+        const progressEl = document.getElementById('progress');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationText = document.getElementById('explanation-text');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const dotNavContainer = document.getElementById('question-nav');
+        
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const finalScoreEl = document.getElementById('final-score');
+        const restartBtn = document.getElementById('restart-btn');
+
+        function loadQuestion() {
+            // UI zurücksetzen
+            explanationContainer.style.display = 'none';
+            optionsEl.innerHTML = '';
+            
+            // Buttons und Status aktualisieren
+            prevBtn.disabled = currentQuestion === 0;
+            
+            if (currentQuestion === quizData.length - 1) {
+                nextBtn.textContent = 'Ergebnis anzeigen';
+            } else {
+                nextBtn.textContent = 'Nächste Frage';
+            }
+            
+            const currentData = quizData[currentQuestion];
+            questionEl.textContent = currentData.question;
+            progressEl.textContent = `Frage ${currentQuestion + 1} von ${quizData.length}`;
+
+            // Antwort-Buttons generieren
+            currentData.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-btn');
+                button.onclick = () => selectOption(index, button);
+                optionsEl.appendChild(button);
+            });
+
+            // Status wiederherstellen, falls Frage schon beantwortet
+            if (userAnswers[currentQuestion] !== null) {
+                restoreAnswerState();
+            }
+
+            renderDots();
+        }
+
+        function selectOption(selectedIndex, buttonElement) {
+            userAnswers[currentQuestion] = selectedIndex;
+            restoreAnswerState();
+            renderDots();
+        }
+
+        function restoreAnswerState() {
+            const currentData = quizData[currentQuestion];
+            const selectedIndex = userAnswers[currentQuestion];
+            const allButtons = optionsEl.querySelectorAll('.option-btn');
+            
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === currentData.correct) {
+                allButtons[selectedIndex].classList.add('correct');
+            } else {
+                allButtons[selectedIndex].classList.add('wrong');
+                allButtons[currentData.correct].classList.add('correct');
+            }
+
+            explanationText.textContent = currentData.explanation;
+            explanationContainer.style.display = 'block';
+        }
+
+        function renderDots() {
+            dotNavContainer.innerHTML = '';
+            quizData.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.className = 'nav-dot';
+                dot.textContent = idx + 1;
+                
+                // Aktuelle Frage hervorheben
+                if (idx === currentQuestion) {
+                    dot.classList.add('active');
+                }
+                
+                // Wenn beantwortet, Farbe setzen
+                if (userAnswers[idx] !== null) {
+                    if (userAnswers[idx] === quizData[idx].correct) {
+                        dot.classList.add('correct');
+                    } else {
+                        dot.classList.add('wrong');
+                    }
+                }
+                
+                // Klick zum Springen
+                dot.onclick = () => {
+                    currentQuestion = idx;
+                    loadQuestion();
+                };
+                
+                dotNavContainer.appendChild(dot);
+            });
+        }
+
+        prevBtn.onclick = () => {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        };
+
+        nextBtn.onclick = () => {
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        };
+
+        function showResults() {
+            let calculatedScore = 0;
+            userAnswers.forEach((ans, index) => {
+                if (ans !== null && ans === quizData[index].correct) {
+                    calculatedScore++;
+                }
+            });
+
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.style.display = 'block';
+            finalScoreEl.textContent = calculatedScore;
+
+            const messageEl = document.getElementById('result-message');
+            
+            // Kleine Warnung, falls Fragen übersprungen wurden
+            const unanswered = userAnswers.filter(ans => ans === null).length;
+            if (unanswered > 0) {
+                messageEl.innerHTML = `<strong>Hinweis:</strong> Du hast ${unanswered} Frage(n) unbeantwortet gelassen.<br><br>`;
+            } else {
+                messageEl.innerHTML = '';
+            }
+
+            if (calculatedScore === 10) {
+                messageEl.innerHTML += "Perfekt! Du bist extrem analytisch und lässt dich von Alltagsmythen nicht täuschen.";
+            } else if (calculatedScore >= 7) {
+                messageEl.innerHTML += "Sehr starkes Ergebnis! Die meisten Mythen hast du souverän durchschaut.";
+            } else if (calculatedScore >= 4) {
+                messageEl.innerHTML += "Solides Mittelfeld. Ein paar statistische Täuschungen haben funktioniert.";
+            } else {
+                messageEl.innerHTML += "Ein hartes Quiz! Unsere intuitive Risikowahrnehmung liegt oft weit von den Fakten entfernt.";
+            }
+        }
+
+        restartBtn.onclick = () => {
+            currentQuestion = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            
+            resultScreen.classList.add('hidden');
+            resultScreen.style.display = 'none';
+            quizScreen.classList.remove('hidden');
+            
+            loadQuestion();
+        };
+
+        // Init
+        loadQuestion();
+    </script>
+</body>
+</html>
